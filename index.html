@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Südafrika · 19.12.2026 – 09.01.2027</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    :root {
+      --sand: #f6f1ea;
+      --cream: #fffcf7;
+      --ink: #1a1612;
+      --muted: #6b6258;
+      --line: #e8e0d5;
+      --terracotta: #c45c26;
+      --terracotta-deep: #9a4519;
+      --olive: #3d5a3d;
+      --olive-soft: #e8f0e8;
+      --ocean: #1a4a5c;
+      --ocean-soft: #e6f1f5;
+      --rose: #9c2f4a;
+      --rose-soft: #fce8ee;
+      --gold: #c9a227;
+      --shadow: 0 8px 30px rgba(26, 22, 18, 0.08);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--sand);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--terracotta); }
+    a:hover { text-decoration: underline; }
+
+    /* Hero */
+    .hero {
+      background:
+        linear-gradient(160deg, rgba(26,22,18,0.55) 0%, rgba(154,69,25,0.65) 100%),
+        url("https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=1400&q=80") center/cover;
+      color: white;
+      padding: 48px 20px 40px;
+      text-align: center;
+      border-radius: 0 0 32px 32px;
+      margin-bottom: 20px;
+    }
+    .hero .eyebrow {
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .hero .dates {
+      margin-top: 10px;
+      font-size: 1.05rem;
+      opacity: 0.95;
+    }
+    .hero .route {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      opacity: 0.85;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .wrap { max-width: 680px; margin: 0 auto; padding: 0 16px 90px; }
+
+    /* Info chips */
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .chip {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      box-shadow: var(--shadow);
+    }
+    .chip h3 {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .chip p { font-size: 0.88rem; }
+
+    /* Section */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 28px 0 12px;
+    }
+    .section-head h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .section-head .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Map */
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      z-index: 1;
+      background: #ddd;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin: 12px 0 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .map-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .map-legend i {
+      width: 10px; height: 10px; border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Place cards under map */
+    .places {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+    .place {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 14px 1fr auto;
+      gap: 12px;
+      align-items: start;
+      box-shadow: 0 2px 10px rgba(26,22,18,0.04);
+    }
+    .place .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      margin-top: 5px;
+      border: 2px solid white;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.12);
+    }
+    .place .name { font-weight: 700; font-size: 0.95rem; }
+    .place .meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .place a.nav {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ocean);
+      text-decoration: none;
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--olive-soft);
+      color: var(--olive);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      cursor: pointer;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--ink);
+      color: white;
+    }
+    .btn.ghost {
+      background: var(--cream);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    /* Days */
+    .day {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .day-head {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      background: #fbf8f3;
+    }
+    .day.open .day-head { background: #fff5eb; }
+    .day-head h3 { font-size: 1.02rem; font-weight: 700; }
+    .day-head .dow { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--ocean-soft);
+      color: var(--ocean);
+      white-space: nowrap;
+    }
+    .day-body { display: none; padding: 4px 16px 16px; }
+    .day.open .day-body { display: block; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 8px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      font-size: 0.94rem;
+    }
+    .row .lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding-top: 3px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
+    .tag.h { background: var(--olive-soft); color: var(--olive); }
+    .tag.a { background: var(--ocean-soft); color: var(--ocean); }
+    .tag.f { background: var(--rose-soft); color: var(--rose); }
+    .tag.b { background: var(--olive-soft); color: var(--olive); border: 1px solid #a7d0a7; }
+
+    ul.clean { list-style: none; margin-top: 4px; }
+    ul.clean li { padding-left: 12px; position: relative; margin-bottom: 3px; }
+    ul.clean li::before { content: "·"; position: absolute; left: 2px; color: var(--terracotta); font-weight: 700; }
+
+    .ideas {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .ideas li {
+      list-style: none;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.95rem;
+    }
+    .ideas li:last-child { border-bottom: none; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 36px;
+      padding-bottom: 20px;
+    }
+
+    .leaflet-popup-content { font-size: 0.9rem; line-height: 1.4; }
+    .leaflet-popup-content strong { display: block; margin-bottom: 2px; }
+
+    @media (min-width: 600px) {
+      .hero { padding: 64px 32px 52px; }
+      .hero h1 { font-size: 2.8rem; }
+      .wrap { padding: 0 24px 100px; }
+      #map { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="eyebrow">Familienreise</div>
+    <h1>Südafrika</h1>
+    <div class="dates">19. Dezember 2026 – 9. Januar 2027</div>
+    <div class="route">Kapstadt · Stellenbosch · Bosjes · Inverdoorn · Scarborough</div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="chips">
+      <div class="chip">
+        <h3>Mietwagen</h3>
+        <p>Abholung Mi 23.12., 11:00<br>2 Hospital Street, Cape Town<br>Bestätigung #9737279869<br><strong>bezahlt</strong></p>
+      </div>
+      <div class="chip">
+        <h3>Hinweise</h3>
+        <p>Marriott / Miles &amp; More Karte mitnehmen<br>Airbnb Scarborough: <strong>bezahlt</strong><br>Inverdoorn: 50 % noch fällig · angezahlt</p>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>Karte</h2>
+      <span class="hint">Pins antippen</span>
+    </div>
+    <div id="map"></div>
+    <div class="map-legend">
+      <span><i style="background:#c45c26"></i> Hotels / Airbnb</span>
+      <span><i style="background:#9c2f4a"></i> Restaurants gebucht</span>
+      <span><i style="background:#1a4a5c"></i> Weitere Orte</span>
+    </div>
+
+    <div class="places" id="place-list">
+      <!-- filled also by JS labels; static for no-JS -->
+      <div class="place">
+        <div class="dot" style="background:#c45c26"></div>
+        <div>
+          <div class="name">AC Hotel Cape Town Waterfront <span class="badge">gebucht</span></div>
+          <div class="meta">19.–23.12. · Dockrail Rd, Foreshore</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=-33.9126,18.4248" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#c45c26"></div>
+        <div>
+          <div class="name">Oude Werf Hotel Stellenbosch <span class="badge">gebucht</span></div>
+          <div class="meta">23.–27.12. · 30 Church Street</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=-33.9378,18.8621" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#c45c26"></div>
+        <div>
+          <div class="name">Bosjes <span class="badge">gebucht</span></div>
+          <div class="meta">27.–31.12. · Breede Valley</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=Bosjes+Winelands+South+Africa" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#c45c26"></div>
+        <div>
+          <div class="name">Inverdoorn Private Game Reserve <span class="badge">gebucht</span></div>
+          <div class="meta">31.12.–1.1. · R356 Sutherland Road</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=-33.111,19.811" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#c45c26"></div>
+        <div>
+          <div class="name">Scarborough Airbnb <span class="badge">gebucht</span></div>
+          <div class="meta">1.–9.1. · Cape Peninsula</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=Scarborough,+Cape+Town" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#9c2f4a"></div>
+        <div>
+          <div class="name">The Pot Luck Club <span class="badge">gebucht</span></div>
+          <div class="meta">21.12. · 18:00 · Old Biscuit Mill</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=The+Pot+Luck+Club+Cape+Town" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#9c2f4a"></div>
+        <div>
+          <div class="name">Harbour House Kalk Bay <span class="badge">gebucht</span></div>
+          <div class="meta">3.1. · 18:30 · Ref 824brc</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=Harbour+House+Kalk+Bay" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#9c2f4a"></div>
+        <div>
+          <div class="name">The Food Barn <span class="badge">gebucht</span></div>
+          <div class="meta">5.1. · 18:30 · Noordhoek</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=The+Food+Barn+Noordhoek" target="_blank" rel="noopener">Maps</a>
+      </div>
+      <div class="place">
+        <div class="dot" style="background:#9c2f4a"></div>
+        <div>
+          <div class="name">La Colombe Constantia <span class="badge">gebucht</span></div>
+          <div class="meta">7.1. · 18:30</div>
+        </div>
+        <a class="nav" href="https://maps.google.com/?q=La+Colombe+Constantia" target="_blank" rel="noopener">Maps</a>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" type="button" onclick="toggleAll(true)">Alle Tage öffnen</button>
+      <button class="btn ghost" type="button" onclick="toggleAll(false)">Alle schliessen</button>
+    </div>
+
+    <div class="section-head">
+      <h2>Tagesplan</h2>
+      <span class="hint">tippen zum Öffnen</span>
+    </div>
+
+    <!-- DAYS -->
+    <article class="day open">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>19. Dezember</h3><div class="dow">Samstag · Anreise</div></div>
+        <span class="pill">Zürich → Kapstadt</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Zürich → Kapstadt</div></div>
+        <div class="row"><div class="lbl">Hotel</div><div><span class="tag h">Hotel</span> Kapstadt (Ankunft)</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>20. Dezember</h3><div class="dow">Sonntag</div></div>
+        <span class="pill">Kapstadt</span>
+      </div>
+      <div class="day-body">
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Hotel</span> <a href="https://www.marriott.com/en-us/hotels/cptar-ac-hotel-cape-town-waterfront/overview/" target="_blank" rel="noopener">AC Hotel Cape Town Waterfront</a> <span class="tag b">gebucht</span><br><small>Dockrail Road, Foreshore</small></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>21. Dezember</h3><div class="dow">Montag</div></div>
+        <span class="pill">Kapstadt</span>
+      </div>
+      <div class="day-body">
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Hotel</span> <a href="https://www.marriott.com/en-us/hotels/cptar-ac-hotel-cape-town-waterfront/overview/" target="_blank" rel="noopener">AC Hotel Cape Town Waterfront</a> <span class="tag b">gebucht</span></div>
+        </div>
+        <div class="row">
+          <div class="lbl">Aktivität</div>
+          <div>
+            <span class="tag a">Aktivität</span>
+            <ul class="clean">
+              <li><a href="https://zeitzmocaa.museum/" target="_blank" rel="noopener">Zeitz MOCAA</a></li>
+              <li><a href="https://theoldbiscuitmill.co.za/" target="_blank" rel="noopener">Old Biscuit Mill</a></li>
+              <li>Tafelberg / Table Mountain</li>
+            </ul>
+          </div>
+        </div>
+        <div class="row">
+          <div class="lbl">Essen</div>
+          <div><span class="tag f">Essen</span> <a href="https://www.thepotluckclub.co.za/" target="_blank" rel="noopener">The Pot Luck Club</a> · 18:00 <span class="tag b">gebucht</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>22. Dezember</h3><div class="dow">Dienstag</div></div>
+        <span class="pill">Kapstadt</span>
+      </div>
+      <div class="day-body">
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Hotel</span> <a href="https://www.marriott.com/en-us/hotels/cptar-ac-hotel-cape-town-waterfront/overview/" target="_blank" rel="noopener">AC Hotel Cape Town Waterfront</a> <span class="tag b">gebucht</span></div>
+        </div>
+        <div class="row">
+          <div class="lbl">Essen</div>
+          <div><span class="tag f">High Tea</span> <a href="https://www.belmond.com/hotels/africa/south-africa/cape-town/belmond-mount-nelson-hotel/" target="_blank" rel="noopener">Mount Nelson Hotel</a></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>23. Dezember</h3><div class="dow">Mittwoch · Mietwagen</div></div>
+        <span class="pill">→ Stellenbosch</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Kapstadt → Stellenbosch</div></div>
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Hotel</span> <a href="https://www.booking.com/hotel/za/ouwe-werf.html" target="_blank" rel="noopener">Oude Werf Hotel</a> <span class="tag b">gebucht</span><br><small>30 Church Street, Stellenbosch</small></div>
+        </div>
+        <div class="row"><div class="lbl">Hinweis</div><div>Mietwagen abholen · 11:00 · 2 Hospital Street</div></div>
+        <div class="row"><div class="lbl">Aktivität</div><div><span class="tag a">Nina</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>24. Dezember</h3><div class="dow">Donnerstag · Heiligabend</div></div>
+        <span class="pill">Stellenbosch</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Hotel</div><div><span class="tag h">Hotel</span> Oude Werf Hotel <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Aktivität</div><div><span class="tag a">Stellenbosch</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Hotel</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>25. Dezember</h3><div class="dow">Freitag · Weihnachten</div></div>
+        <span class="pill">Stellenbosch</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Hotel</div><div><span class="tag h">Hotel</span> Oude Werf Hotel <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Aktivität</div><div><span class="tag a">Weingüter</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Hotel</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>26. Dezember</h3><div class="dow">Samstag</div></div>
+        <span class="pill">Stellenbosch</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Hotel</div><div><span class="tag h">Hotel</span> Oude Werf Hotel <span class="tag b">gebucht</span></div></div>
+        <div class="row">
+          <div class="lbl">Essen</div>
+          <div>
+            <span class="tag f">Optionen</span>
+            <ul class="clean">
+              <li>Fat Butcher</li>
+              <li>Rust en Vrede</li>
+              <li>Mont Marie</li>
+              <li>Spier</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>27. Dezember</h3><div class="dow">Sonntag</div></div>
+        <span class="pill">→ Bosjes</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Stellenbosch → Bosjes</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>28. Dezember</h3><div class="dow">Montag</div></div>
+        <span class="pill">Bosjes</span>
+      </div>
+      <div class="day-body">
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Hotel</span> <a href="https://bosjes.co.za/" target="_blank" rel="noopener">Bosjes</a> (Herehuis) <span class="tag b">gebucht</span><br><small>Booking #3231 · bezahlt</small></div>
+        </div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Hotel</span> Frühstück &amp; Abendessen inkludiert</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>29. + 30. Dezember</h3><div class="dow">Dienstag &amp; Mittwoch</div></div>
+        <span class="pill">Bosjes</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Hotel</div><div><span class="tag h">Hotel</span> <a href="https://bosjes.co.za/" target="_blank" rel="noopener">Bosjes</a> <span class="tag b">gebucht</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>31. Dezember</h3><div class="dow">Donnerstag · Silvester</div></div>
+        <span class="pill">→ Inverdoorn</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Bosjes → Inverdoorn Private Game Reserve</div></div>
+        <div class="row">
+          <div class="lbl">Hotel</div>
+          <div><span class="tag h">Safari</span> <a href="https://inverdoorn.com/" target="_blank" rel="noopener">Inverdoorn Private Game Reserve</a> <span class="tag b">gebucht</span><br><small>Nina</small></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>1. Januar 2027</h3><div class="dow">Freitag · Neujahr</div></div>
+        <span class="pill">→ Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Inverdoorn → Kapstadt / Scarborough</div></div>
+        <div class="row"><div class="lbl">Hinweis</div><div>Inverdoorn: 50 % noch fällig · angezahlt</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>2. Januar</h3><div class="dow">Samstag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span> · bezahlt</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>3. Januar</h3><div class="dow">Sonntag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Aktivität</div><div><span class="tag a">Muizenberg Beach</span></div></div>
+        <div class="row">
+          <div class="lbl">Essen</div>
+          <div><span class="tag f">Essen</span> <a href="https://www.harbourhouse.co.za/" target="_blank" rel="noopener">Harbour House Kalk Bay</a> · 18:30 <span class="tag b">gebucht</span><br><small>5 Personen · Ref 824brc</small></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>4. Januar</h3><div class="dow">Montag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Weingut</span> <a href="https://buitenverwachting.com/" target="_blank" rel="noopener">Buitenverwachting</a> (Constantia)</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>5. Januar</h3><div class="dow">Dienstag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Essen</span> <a href="https://www.thefoodbarn.co.za/" target="_blank" rel="noopener">The Food Barn</a> · 18:30 <span class="tag b">gebucht</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>6. Januar</h3><div class="dow">Mittwoch</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Essen</span> Dunes Beach Restaurant</div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>7. Januar</h3><div class="dow">Donnerstag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+        <div class="row"><div class="lbl">Essen</div><div><span class="tag f">Essen</span> <a href="https://lacolombe.restaurant/" target="_blank" rel="noopener">La Colombe Constantia</a> · 18:30 <span class="tag b">gebucht</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>8. Januar</h3><div class="dow">Freitag</div></div>
+        <span class="pill">Scarborough</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Wohnung</div><div><span class="tag h">Airbnb</span> Scarborough <span class="tag b">gebucht</span></div></div>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-head" onclick="toggle(this)">
+        <div><h3>9. Januar</h3><div class="dow">Samstag · Abreise</div></div>
+        <span class="pill">→ Zürich</span>
+      </div>
+      <div class="day-body">
+        <div class="row"><div class="lbl">Route</div><div>Scarborough → Cape Town Airport · Flug 15:20 → Zürich</div></div>
+      </div>
+    </article>
+
+    <div class="section-head"><h2>Ideen Halbinsel</h2></div>
+    <div class="ideas">
+      <ul>
+        <li>🐧 <strong>Boulders Beach</strong> – Pinguine (Simon’s Town)</li>
+        <li>🌿 <strong>Silvermine Nature Reserve</strong></li>
+        <li>🚗 <strong>Chapman’s Peak Drive</strong></li>
+        <li>🌳 <strong>Kirstenbosch Botanischer Garten</strong></li>
+        <li>🍽 Dunes Beach Restaurant</li>
+      </ul>
+    </div>
+
+    <footer>
+      Südafrika-Reise · Stand Dezember 2026<br>
+      Bei Änderungen einfach die index.html auf GitHub ersetzen
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    function toggle(el) {
+      el.closest('.day').classList.toggle('open');
+    }
+    function toggleAll(open) {
+      document.querySelectorAll('.day').forEach(function (d) {
+        open ? d.classList.add('open') : d.classList.remove('open');
+      });
+    }
+
+    (function () {
+      if (typeof L === 'undefined') return;
+      var map = L.map('map', { scrollWheelZoom: false }).setView([-33.75, 18.9], 8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18
+      }).addTo(map);
+      map.on('click', function () { map.scrollWheelZoom.enable(); });
+
+      var places = [
+        { name: 'AC Hotel Cape Town Waterfront', dates: '19.–23.12. · gebucht', lat: -33.9126, lng: 18.4248, color: '#c45c26', extra: 'Dockrail Rd, Foreshore' },
+        { name: 'Oude Werf Hotel Stellenbosch', dates: '23.–27.12. · gebucht', lat: -33.9378, lng: 18.8621, color: '#c45c26', extra: '30 Church Street' },
+        { name: 'Bosjes', dates: '27.–31.12. · gebucht', lat: -33.533, lng: 19.250, color: '#c45c26', extra: 'Breede Valley' },
+        { name: 'Inverdoorn Private Game Reserve', dates: '31.12.–1.1. · gebucht', lat: -33.111, lng: 19.811, color: '#c45c26', extra: 'R356 Sutherland Road' },
+        { name: 'Scarborough Airbnb', dates: '1.–9.1. · gebucht', lat: -34.200, lng: 18.370, color: '#c45c26', extra: 'Cape Peninsula' },
+        { name: 'The Pot Luck Club', dates: '21.12. 18:00 · gebucht', lat: -33.927, lng: 18.456, color: '#9c2f4a', extra: 'Old Biscuit Mill, Woodstock' },
+        { name: 'Harbour House Kalk Bay', dates: '3.1. 18:30 · gebucht', lat: -34.128, lng: 18.448, color: '#9c2f4a', extra: 'Abendessen' },
+        { name: 'The Food Barn Noordhoek', dates: '5.1. 18:30 · gebucht', lat: -34.120, lng: 18.370, color: '#9c2f4a', extra: 'Abendessen' },
+        { name: 'La Colombe Constantia', dates: '7.1. 18:30 · gebucht', lat: -34.015, lng: 18.410, color: '#9c2f4a', extra: 'Abendessen' },
+        { name: 'Mount Nelson Hotel', dates: '22.12. High Tea', lat: -33.931, lng: 18.411, color: '#1a4a5c', extra: 'High Tea' },
+        { name: 'Buitenverwachting', dates: '4.1. Constantia', lat: -34.025, lng: 18.415, color: '#1a4a5c', extra: 'Weingut' }
+      ];
+
+      var bounds = [];
+      places.forEach(function (p) {
+        var icon = L.divIcon({
+          className: '',
+          html: '<div style="background:' + p.color + ';width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8]
+        });
+        L.marker([p.lat, p.lng], { icon: icon })
+          .addTo(map)
+          .bindPopup(
+            '<strong>' + p.name + '</strong>' +
+            '<br><span style="color:#6b6258">' + p.dates + '</span>' +
+            (p.extra ? '<br>' + p.extra : '') +
+            '<br><a href="https://maps.google.com/?q=' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">In Google Maps öffnen →</a>'
+          );
+        bounds.push([p.lat, p.lng]);
+      });
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 10 });
+    })();
+  </script>
+</body>
+</html>
